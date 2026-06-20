@@ -1,0 +1,136 @@
+LangChain & LangGraph v1 版本改动汇总
+版本说明: 当前最新稳定版本为 langchain==1.3.1 和 langgraph==1.2.0 (截至 2026年5月12日)。
+根据官方的发布策略，1.0 版本的发布标志着重构的稳定基础，承诺在 2.0 之前不会引入破坏性变更。目前所有变动均为向后兼容的优化与新功能引入。
+
+1. LangChain (v1.0 → v1.3.1)
+v1.0：奠定 Agent 工程化的全新基础
+LangChain 1.0 于 2025年10月22日发布，是一次里程碑式的稳定版本。它的核心是将框架从“工具箱”彻底转型为以 Agent 为中心的工程化平台。
+
+全新的 Agent 抽象:
+
+create_agent: 推出了高层次的 Agent 构建入口 langchain.agents.create_agent，取代了旧版的 create_react_agent，用于快速构建基于 ReAct 循环的智能体。这个 API 内置了对多种模型提供商的支持。
+
+中间件系统: 引入了细粒度的中间件架构，允许开发者在 Agent 生命周期的关键节点（如模型调用、工具执行）注入自定义逻辑。
+
+内置中间件: 提供了一系列开箱即用的中间件，用于常见生产场景：
+
+PIIMiddleware：对输入和输出中的敏感信息进行检测和脱敏。
+
+SummarizationMiddleware：根据模型上下文窗口限制，自动总结过长的对话历史。
+
+HumanInTheLoopMiddleware：在调用敏感工具前请求人工批准。
+
+增强的结构化输出: 将结构化输出生成能力直接集成到 Agent 主循环中，通过减少 LLM 调用次数来降低延迟和成本。
+
+标准内容块:
+
+定义了一套与模型提供商无关的 内容块 规范，用于统一处理跨不同 LLM（如 OpenAI, Anthropic）的特性输出，包括推理过程、引用等。
+
+精简的核心包:
+
+langchain 包的命名空间被大幅简化，仅保留构建 Agent 的核心组件，如 agents、tools、messages、chat_models 等模块。
+
+非核心的旧版功能被迁移到 langchain-classic 包中，以保证向后兼容性。
+
+Python 版本要求: 所有 LangChain 包现在要求 Python 3.10 或更高版本。
+
+v1.1：更可靠、更结构化的 Agent 开发
+LangChain 1.1 于2025年12月发布，通过引入 模型档案 系统，显著增强了 Agent 开发的可靠性和结构化能力。
+
+模型档案:
+
+每个聊天模型实例新增 profile 属性，用于声明其支持的能力，如 结构化输出、函数调用、JSON模式 等。
+
+这些档案数据来源于开源项目 models.dev，为开发者提供了准确、声明式的模型能力参考。
+
+中间件与功能增强:
+
+智能总结中间件: SummarizationMiddleware 现在利用 model.profile 来决定何时以及如何总结，可以针对不同模型提供定制化的总结策略，提升了长会话的性能。
+
+结构化输出推断: ProviderStrategy 现在可以直接从 model.profile 推断模型的原生结构化输出能力，使构建可靠、类型安全的 Agent 更加容易。
+
+system_prompt 支持 SystemMessage: create_agent 的 system_prompt 参数现在可以接受 SystemMessage 实例，支持传入缓存控制块、编排提示等高级指令。
+
+模型重试中间件: 新增内置的重试逻辑，支持可配置的指数退避策略，以应对模型提供商的间歇性错误，增强了 Agent 的韧性。
+
+内容审核中间件: 新增基于 OpenAI 审核端点的中间件，可对用户输入、模型响应和工具返回内容进行安全审核，提供一致的安全防护层。
+
+v1.2：稳定性与性能优化
+LangChain 1.2 于2025年12月发布，主要聚焦于修复缺陷和提升工程稳健性。
+
+稳健性增强:
+
+修复了 shell 工具在多线程环境下的竞态条件问题。
+
+改进了 VCR (录像机) 配置，以提升标准化测试的稳定性。
+
+核心功能修复与改进:
+
+修复了 HuggingFace 后端的 init_chat_model 辅助逻辑。
+
+为 ProviderStrategy 的结构化输出添加了 strict 标志位，允许更严格的模式遵循。
+
+在 BaseTool 上增加了 extras 属性，增强了工具的元数据传递能力。
+
+v1.3.x (至 v1.3.1)：扩展性与体验优化
+LangChain 1.3 系列版本侧重于优化框架的扩展性和开发者体验。
+
+核心扩展性增强:
+
+工具输出格式化增强 (1.3.1): _format_output 方法现在允许透传 ToolOutputMixin 实例列表，提升了工具输出格式化的灵活性。
+
+追踪器元数据优化 (1.3.1): 更新了追踪器对特殊键的元数据继承行为，使追踪信息更加清晰和有用。
+
+垃圾回收支持 (1.3.0): 修复了核心库中对存储的继承运行树使用引用计数的问题，以支持高效的垃圾回收，优化内存占用。
+
+依赖项维护: 持续更新了 langsmith、nbconvert 等内部依赖，确保与最新生态的兼容性。
+
+2. LangGraph (v1.0 → v1.2.0)
+v1.0：面向稳定性的运行时
+LangGraph 1.0 与 LangChain 1.0 同期发布，定位为专注于稳定性的 Agent 运行时。
+
+稳定的核心 API: 图原语（State, Nodes, Edges）和执行模型保持不变，确保从之前版本平滑升级。
+
+生产级特性: 持久化执行（含检查点、状态持久化）、流式处理（Streaming）、人机协同（Human-in-the-loop）等作为一等公民功能得到保留和增强。
+
+类型化中断: StateGraph 构造函数现在接受一个中断类型映射，允许在图构建时更严格地约束中断的类型和传递的值。
+
+前端 SDK 增强:
+
+事件流编码: 低级辅助函数 toLangGraphEventStream 被移除，流响应现在由 SDK 原生处理，并可通过 encoding 参数在 SSE (Server-Sent Events) 和普通 JSON 格式之间轻松切换。
+
+依赖性变更:
+
+所有 LangGraph 包现在需要 Node.js 20 或更高版本（不再支持 18）。
+
+包的构建输出采用了新的打包器方案，不再提供原始 typescript 输出。
+
+v1.1：类型安全的流式体验
+LangGraph 1.1 于2026年3月发布，核心更新是引入了 version="v2" 这一可选的类型安全流式格式。
+
+类型安全流式处理:
+
+version="v2" 流格式: 引入了一个全新的、可选的流式传输格式，为 stream(), astream(), invoke() 和 ainvoke() 方法提供了完整的类型安全支持。
+
+新旧版本对比:
+
+特性	v1 (默认，不变)	v2 (可选，新)
+stream() 输出	裸元组 (stream_mode, data) 或 data	强类型的 StreamPart 字典，包含 type, ns, data, interrupts 字段
+invoke() 输出	普通字典 dict，中断信息混在 __interrupt__ 键中	GraphOutput 对象，包含 .value 和 .interrupts 属性
+类型强制转换	无	当状态 Schema 是 Pydantic 模型或 dataclass 时，输出会自动强制转换为声明的类型
+v1.2 (包括 v1.2.0a2)：执行流程的精细化控制
+LangGraph 1.2 系列版本关注于执行流程和底层通道行为的修复。
+
+重试与容错:
+
+将 NodeTimeoutError 默认设置为可重试，增强了图的容错能力。
+
+执行顺序优化:
+
+修复了 StreamChannel 投影的到达顺序交错问题，确保在并行执行场景下，数据能按预期顺序到达。
+
+重放行为修复:
+
+修复了父图和子图交互时的重放行为，确保了在复杂图结构中状态回溯的正确性。
+
+补充提示: 上述内容整合了影响开发者生态的最大变化。对于完整的、高度细化的更改日志（例如每个版本的 patch 更新），可查阅 GitHub 上 langchain-ai/langchain 和 langchain-ai/langgraph 仓库的 Releases 页面。
